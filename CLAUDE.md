@@ -13,7 +13,7 @@ A human approves at every gate. Agents never merge.
 
 ## Autopilot (test repos only)
 
-A repo that contains the file `.claude/AUTOPILOT` is a throwaway test repo. There, a human can start a whole run with one command: `/ship <plan file>` (the `ship` skill). Typing that command is the human's approval for that run only, so the orchestrator (the main session, never a subagent) may do three things a human normally does, and only through `ship.py`:
+A repo that contains the file `.claude/AUTOPILOT` is a throwaway test repo. There, a human can start a whole run with one command: `/autobuild <plan file>` (the `autobuild` skill). Typing that command is the human's approval for that run only, so the orchestrator (the main session, never a subagent) may do three things a human normally does, and only through `ship.py`:
 
 - accept the suggested answers to open questions (`ship.py answer`), which intake tags `[assumed]`, not `[answer]`
 - move cards to Ready (`ship.py approve`)

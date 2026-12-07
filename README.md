@@ -8,8 +8,8 @@ See `docs/architecture.md` for how to run the app and the tests, the folder layo
 
 The pipeline can also build an app from one command, with no human gates, in a throwaway repo:
 
-1. In this repo: `bash .claude/skills/ship/new-repo.sh <name>` makes `github.com/<you>/<name>` with only the pipeline and the plans in `plans/`, and clones it to `~/<name>`.
-2. Open Claude Code in `~/<name>` and send `/ship plans/lab-booking.md` (optionally followed by a cap on build issues; the default is 10).
+1. In this repo: `bash .claude/skills/autobuild/new-repo.sh <name>` makes `github.com/<you>/<name>` with only the pipeline and the plans in `plans/`, and clones it to `~/<name>`.
+2. Open Claude Code in `~/<name>` and send `/autobuild plans/lab-booking.md` (optionally followed by a cap on build issues; the default is 10).
 
-The orchestrator merges a PR only when CI passes and the reviewer agent's verdict on its latest commit is `Ready to merge` with nothing blocking. It posts a run report on the plan issue. See `.claude/skills/ship/SKILL.md`. This repo has no `.claude/AUTOPILOT`, so here a human still approves every gate.
+The orchestrator merges a PR only when CI passes and the reviewer agent's verdict on its latest commit is `Ready to merge` with nothing blocking. It posts a run report on the plan issue. See `.claude/skills/autobuild/SKILL.md`. This repo has no `.claude/AUTOPILOT`, so here a human still approves every gate.
 
