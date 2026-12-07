@@ -1,34 +1,34 @@
 ---
-name: ship
-description: Autopilot. Builds a whole full-stack app from one plan file in one run (intake, architect, parallel builders and reviewers, merges, final check, run report). Only runs in a throwaway test repo that has .claude/AUTOPILOT. A human starts it with /ship <plan file> [issue cap].
+name: autobuild
+description: Autopilot. Builds a whole full-stack app from one plan file in one run (intake, architect, parallel builders and reviewers, merges, final check, run report). Only runs in a throwaway test repo that has .claude/AUTOPILOT. A human starts it with /autobuild <plan file> [issue cap]. Not Claude Code's built-in /ship, which reviews pull requests.
 argument-hint: <plan file> [max build issues, default 10]
 disable-model-invocation: true
-allowed-tools: Bash(python3 .claude/skills/ship/ship.py *) Bash(bash .claude/skills/board-ops/board.sh *) Bash(gh issue comment *) Bash(gh pr checks *) Bash(gh run view *) Bash(curl *)
+allowed-tools: Bash(python3 .claude/skills/autobuild/ship.py *) Bash(bash .claude/skills/board-ops/board.sh *) Bash(gh issue comment *) Bash(gh pr checks *) Bash(gh run view *) Bash(curl *)
 ---
 
-# /ship: one command, whole app
+# /autobuild: one command, whole app
 
 Arguments: `$ARGUMENTS`. The first is the plan file. The second, if there is one, is the cap on build issues; if there isn't, the cap is **10**.
 
 You are the **orchestrator**. You run the whole pipeline without stopping for a human: plan → spec → design → build issues → parallel builds → reviews → merges → final check → report. The subagents (`intake`, `architect`, `builder`, `reviewer`) do the work. You coordinate, decide what runs next, and do the three human jobs that autopilot hands you. You never write or edit application code or docs yourself.
 
-`ship.py` below means `python3 .claude/skills/ship/ship.py`.
+`ship.py` below means `python3 .claude/skills/autobuild/ship.py`.
 
 ## Rules
 
-1. **Typing /ship is the human's approval for this run, and only this run.** It lets you do three things a human normally does, and only through `ship.py`: accept suggested answers (`ship.py answer`), move cards to Ready (`ship.py approve`), and squash-merge PRs (`ship.py merge`). `ship.py` refuses all three in a repo without `.claude/AUTOPILOT`. If it refuses, stop and report. Never work around it.
+1. **Typing /autobuild is the human's approval for this run, and only this run.** It lets you do three things a human normally does, and only through `ship.py`: accept suggested answers (`ship.py answer`), move cards to Ready (`ship.py approve`), and squash-merge PRs (`ship.py merge`). `ship.py` refuses all three in a repo without `.claude/AUTOPILOT`. If it refuses, stop and report. Never work around it.
 2. **Merge only with `ship.py merge`.** It checks CI and the reviewer's verdict itself. If it refuses a PR, don't argue with it: send a fix round or mark the issue stuck. Never use `gh pr merge`, never push to `main`, never edit a reviewer's verdict.
 3. **Subagents never merge or approve.** Don't ask them to.
-4. **Resumable.** Every phase checks GitHub first, so running `/ship` again with the same arguments continues where the last run stopped. Never create a second plan issue, design PR or build issue for the same work.
+4. **Resumable.** Every phase checks GitHub first, so running `/autobuild` again with the same arguments continues where the last run stopped. Never create a second plan issue, design PR or build issue for the same work.
 5. **Limits:** at most 4 subagents at the same time; at most 3 rounds of questions on the spec; at most 2 fix rounds per PR (`ship.py state` enforces this and shows the issue as STUCK).
 6. **Keep your context small.** Don't read diffs, specs or whole comment threads into the conversation. `ship.py state` and the subagents' short reports are enough.
 7. **Log as you go:** `ship.py log "<one line>"` at the start and end of every phase, and for every decision you make that a human would want to know about.
-8. **Lost your place?** If your context was compacted and you're unsure of a step, re-read `.claude/skills/ship/SKILL.md` and run `ship.py state P`. GitHub, not your memory, is the record of where the run is.
-9. **Stop and report**, with how to resume, if: `ship.py preflight` fails, GitHub's rate limit is hit (board.sh prints the reset time), you hit a usage limit, or anything happens that these instructions don't cover. Resume = send the same `/ship` command again.
+8. **Lost your place?** If your context was compacted and you're unsure of a step, re-read `.claude/skills/autobuild/SKILL.md` and run `ship.py state P`. GitHub, not your memory, is the record of where the run is.
+9. **Stop and report**, with how to resume, if: `ship.py preflight` fails, GitHub's rate limit is hit (board.sh prints the reset time), you hit a usage limit, or anything happens that these instructions don't cover. Resume = send the same `/autobuild` command again.
 
 ## Phase 0: preflight
 
-1. `ship.py log "run started: /ship $ARGUMENTS"`
+1. `ship.py log "run started: /autobuild $ARGUMENTS"`
 2. `ship.py preflight`. Any `FAIL`: stop and report it.
 3. `ship.py plan-issue <plan file>` prints the plan issue number. Call it **P**. It reuses the open plan issue if a previous run made one.
 

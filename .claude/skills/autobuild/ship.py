@@ -1,24 +1,24 @@
 #!/usr/bin/env python3
-"""ship.py: the helper behind the /ship autopilot.
+"""ship.py: the helper behind the /autobuild autopilot.
 
 It does the steps that must be exact (finding the plan issue, reading the
 spec's status, working out what's ready to build, and the merge gate) so the
 orchestrator doesn't have to judge them by eye. It uses GitHub's REST API only,
 which leaves the GraphQL budget for board.sh.
 
-  python3 .claude/skills/ship/ship.py preflight
-  python3 .claude/skills/ship/ship.py plan-issue <plan file>
-  python3 .claude/skills/ship/ship.py spec-status <plan issue>
-  python3 .claude/skills/ship/ship.py answer <plan issue>
-  python3 .claude/skills/ship/ship.py approve <issue> [<issue> ...]
-  python3 .claude/skills/ship/ship.py state <plan issue>
-  python3 .claude/skills/ship/ship.py wait-ci <pr> [max minutes, default 9]
-  python3 .claude/skills/ship/ship.py merge <pr> [--dry-run]
-  python3 .claude/skills/ship/ship.py stuck <issue> "<reason>"
-  python3 .claude/skills/ship/ship.py verify
-  python3 .claude/skills/ship/ship.py cleanup
-  python3 .claude/skills/ship/ship.py log "<text>"
-  python3 .claude/skills/ship/ship.py report <plan issue>
+  python3 .claude/skills/autobuild/ship.py preflight
+  python3 .claude/skills/autobuild/ship.py plan-issue <plan file>
+  python3 .claude/skills/autobuild/ship.py spec-status <plan issue>
+  python3 .claude/skills/autobuild/ship.py answer <plan issue>
+  python3 .claude/skills/autobuild/ship.py approve <issue> [<issue> ...]
+  python3 .claude/skills/autobuild/ship.py state <plan issue>
+  python3 .claude/skills/autobuild/ship.py wait-ci <pr> [max minutes, default 9]
+  python3 .claude/skills/autobuild/ship.py merge <pr> [--dry-run]
+  python3 .claude/skills/autobuild/ship.py stuck <issue> "<reason>"
+  python3 .claude/skills/autobuild/ship.py verify
+  python3 .claude/skills/autobuild/ship.py cleanup
+  python3 .claude/skills/autobuild/ship.py log "<text>"
+  python3 .claude/skills/autobuild/ship.py report <plan issue>
 
 answer, approve, merge and stuck refuse to run unless the repo contains
 .claude/AUTOPILOT (a throwaway test repo). Everything else only reads.
@@ -54,7 +54,7 @@ def run(args, check=True, input=None, env=None, cwd=None):
     if check and p.returncode != 0:
         err = (p.stderr or p.stdout or "").strip()
         if "rate limit" in err.lower():
-            die(f"GitHub rate limit hit: {err}\nStop and report this. Resume later with the same /ship command.")
+            die(f"GitHub rate limit hit: {err}\nStop and report this. Resume later with the same /autobuild command.")
         die(f"command failed: {' '.join(args)}\n{err}")
     return p
 
@@ -303,7 +303,7 @@ def cmd_answer(plan):
     body = (f"{ORCH}\n\n"
             f"Accept all suggested answers: every open question in spec v{version}, "
             "and any question the architect agent asked after it.\n\n"
-            "This is an autopilot run started with `/ship`. No human has read these answers yet, "
+            "This is an autopilot run started with `/autobuild`. No human has read these answers yet, "
             "so tag everything this settles `[assumed]`, not `[answer]`.")
     api(f"repos/{R}/issues/{plan}/comments", "POST", {"body": body})
     log(f"accepted suggested answers on #{plan} (spec v{version}, {state})")
