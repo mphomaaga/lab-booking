@@ -1,6 +1,6 @@
 # lab-booking
 
-This repo is a test bed for a multi-agent pipeline: a project plan goes in, a team of agents turns it into a spec, then issues, then working code. The app (campus lab booking) is test material. The pipeline is what's being tested.
+This repo is built by a multi-agent pipeline: a project plan goes in, a team of agents turns it into a spec, then issues, then working code. The app is test material. The pipeline is what's being tested. `README.md` says what the app is.
 
 ## Pipeline
 
@@ -10,6 +10,16 @@ This repo is a test bed for a multi-agent pipeline: a project plan goes in, a te
 4. **Verify:** reviewer, CI and QA check every PR.
 
 A human approves at every gate. Agents never merge.
+
+## Autopilot (test repos only)
+
+A repo that contains the file `.claude/AUTOPILOT` is a throwaway test repo. There, a human can start a whole run with one command: `/ship <plan file>` (the `ship` skill). Typing that command is the human's approval for that run only, so the orchestrator (the main session, never a subagent) may do three things a human normally does, and only through `ship.py`:
+
+- accept the suggested answers to open questions (`ship.py answer`), which intake tags `[assumed]`, not `[answer]`
+- move cards to Ready (`ship.py approve`)
+- squash-merge a PR (`ship.py merge`), which refuses unless CI passed and the reviewer's verdict on the PR's latest commit is `Ready to merge` with no blocking findings
+
+Subagents never merge, in any mode. Repos without `.claude/AUTOPILOT`, such as lab-booking, keep a human at every gate: `ship.py` refuses to run there.
 
 ## The board
 
@@ -26,7 +36,7 @@ Use these unless the plan, or an answer from a human, says otherwise. When you u
 | Frontend | React + Vite, TypeScript |
 | Platform | Responsive web app that works on phones. No native app. |
 | Tests | pytest for the backend, Playwright for end-to-end |
-| Packaging | Docker + docker compose |
+| Packaging | Docker + docker compose. CI builds the images, because the machines agents run on may not have Docker. |
 | CI | GitHub Actions, tests on every PR |
 | Deployment | Out of scope for the prototype |
 | Time zone | Store UTC; display Africa/Johannesburg |
@@ -39,3 +49,4 @@ There is **no default for login/authentication**: always ask. There is **no emai
 - Never invent requirements. If something isn't in the plan, an answer or the house defaults, ask.
 - Start every comment you post with a header naming your role, for example `🤖 Intake agent`. Local agents post under a human's GitHub account, so the header is how people tell agent comments apart.
 - Branches: `<role>/issue-<number>-<short-slug>`.
+- Run `gh` from inside the repo without `--repo`: it picks the repo from git, so the same agents work in every repo the pipeline builds.

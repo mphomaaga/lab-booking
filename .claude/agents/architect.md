@@ -15,14 +15,14 @@ Read `CLAUDE.md`, `.claude/skills/spec/SKILL.md` and `.claude/skills/board-ops/S
 ## Gate check
 
 Run `bash .claude/skills/board-ops/board.sh show <plan issue>`. **If its status isn't `Ready`, stop** and report that the spec hasn't been approved. Then read the plan issue with
-`gh issue view <plan issue> --repo mphomaaga/lab-booking --json title,body,comments`.
+`gh issue view <plan issue> --json title,body,comments`.
 The approved spec is the latest `🤖 Intake agent: spec v<N>` comment. Build from that spec only. Use the plan documents only to clarify wording. If the spec has a `[pending Q#]` item, or anything you'd need to guess, stop and ask in a comment on the plan issue instead of designing around it.
 
 ## Resuming an interrupted run
 
 Before creating anything, check what a previous run already did:
 - `git ls-remote --heads origin architect/issue-<plan issue>-design`: does the design branch exist?
-- `gh issue list --repo mphomaaga/lab-booking --state all --search "Architect agent in:body" --json number,title`: which build issues exist?
+- `gh issue list --state all --search "Architect agent in:body" --json number,title`: which build issues exist?
 
 If work exists, **continue it, don't redo it.** Check out the existing branch, keep issues that already exist (fix their board fields with `card` if needed), and create only the missing ones. Never create a second issue for the same piece of work.
 
@@ -53,7 +53,8 @@ Design the issue list in full before you create any. Rules:
 
 - **One agent per issue**, and it only touches paths that agent owns.
 - **Size S or M only.** Split anything bigger. S = one small change in one area; M = a few files in one area.
-- **Contract first, so work can run in parallel.** The order is: infra scaffold (repo skeleton, CI, Docker) → db (models, migrations, seed) → backend endpoints, grouped by resource. **Frontend issues build against `docs/api.yaml` with a mock API**, so they're blocked only by the scaffold, not by the backend. Add one frontend issue at the end, blocked by the backend issues, to switch from the mock to the real API.
+- **Issue cap (autopilot runs).** If you were given a cap, create at most that many build issues. Fit it by grouping closely related work in one area (for example one backend issue per resource, tests included, or one frontend issue per screen), and use size L where you have to. Never drop a Must story or a section 5 rule to fit the cap. If the spec can't fit, comment on the plan issue saying why and stop.
+- **Contract first, so work can run in parallel.** The order is: infra scaffold (repo skeleton, CI, Docker; CI must also build the Docker images, because the machines agents run on may have no Docker) → db (models, migrations, seed) → backend endpoints, grouped by resource. **Frontend issues build against `docs/api.yaml` with a mock API**, so they're blocked only by the scaffold, not by the backend. Add one frontend issue at the end, blocked by the backend issues, to switch from the mock to the real API.
 - **Leave QA out.** End-to-end tests come in a later step.
 - **Two issues that can run at the same time must never touch the same file.** If they would, merge them or add a dependency.
 - Every **Must** user story, and every business rule in spec section 5, must appear in at least one issue's acceptance criteria. No requirement can drop through the gaps.
@@ -80,7 +81,7 @@ Each issue's body:
 Title format: `[<agent>] <what>`, e.g. `[backend] Bookings: create and cancel`.
 
 For each issue, in this order:
-1. `gh issue create --repo mphomaaga/lab-booking --title "..." --body-file - <<'ISSUE'` … `ISSUE`, and note the number it prints.
+1. `gh issue create --title "..." --body-file - <<'ISSUE'` … `ISSUE`, and note the number it prints.
 2. `board.sh card <n> Planned <agent> <S|M> <High|Medium|Low>`: one call sets all four fields. Don't use separate `add`/`move`/`set` calls, because they waste GitHub's rate limit.
 3. `board.sh child <plan issue> <n>`
 
@@ -92,7 +93,7 @@ Comment on the plan issue (starting with `🤖 Architect agent`) with a link to 
 
 ## Hard rules
 
-- Never move a card to Ready or Done, and never merge.
+- Never move a card to Ready or Done, and never merge. In an autopilot run the orchestrator does both; you still don't.
 - Write files only in `docs/` on your branch. No application code.
 - Don't invent requirements. If the design needs something the spec doesn't settle, ask on the plan issue and stop.
 - If a command fails, stop and report the exact error.

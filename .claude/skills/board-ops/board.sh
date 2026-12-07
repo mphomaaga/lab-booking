@@ -18,9 +18,19 @@
 set -euo pipefail
 shopt -s inherit_errexit  # stop inside $(...) too, not just at the top level
 
-OWNER="${BOARD_OWNER:-mphomaaga}"
+# The repo comes from this checkout's git remote, so the same script works in
+# every repo built by the pipeline. BOARD_REPO overrides it.
+repo_from_git() {
+  local url
+  url="$(git remote get-url origin 2>/dev/null)" || return 0
+  url="${url%/}"; url="${url%.git}"
+  echo "${url#*github.com[:/]}" | awk -F/ '{print $(NF-1) "/" $NF}'
+}
+REPO="${BOARD_REPO:-$(repo_from_git)}"
+[[ "$REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] \
+  || { echo "board: can't tell which GitHub repo this is (got '$REPO'). Run from inside the repo or set BOARD_REPO=owner/name." >&2; exit 1; }
+OWNER="${BOARD_OWNER:-${REPO%/*}}"
 PROJECT="${BOARD_PROJECT:-2}"
-REPO="${BOARD_REPO:-mphomaaga/lab-booking}"
 
 # Columns only a human (or a GitHub workflow) may move a card into.
 HUMAN_ONLY="Ready Done"
@@ -168,7 +178,8 @@ case "$cmd" in
     status="${2:-}"
     [[ -z "$status" ]] || check_name "$status"
     ghx project item-list "$PROJECT" --owner "$OWNER" --limit 300 --format json \
-      --jq ".items[] | select(\"$status\" == \"\" or .status == \"$status\")
+      --jq ".items[] | select(.content.repository == \"$REPO\")
+            | select(\"$status\" == \"\" or .status == \"$status\")
             | \"#\(.content.number // \"-\")\t\(.status // \"-\")\t\(.agent // \"-\")\t\(.title)\""
     ;;
   show)

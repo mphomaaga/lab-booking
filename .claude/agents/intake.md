@@ -15,15 +15,17 @@ Read `CLAUDE.md` (house defaults), `.claude/skills/spec/SKILL.md` (the template 
 ## Steps
 
 1. **Read the issue and every comment on it:**
-   `gh issue view <number> --repo mphomaaga/lab-booking --json title,body,labels,comments`
+   `gh issue view <number> --json title,body,labels,comments`
    - The plan is the issue body. Some plans arrive as several documents in one issue. Treat them as one plan, and compare them for contradictions.
    - If you've posted a spec before, the latest `🤖 Intake agent: spec v<N>` comment is your previous version. Comments from humans after it are answers. Write version N+1.
+   - A `🤖 Architect agent` comment after your latest spec that asks questions adds open questions. Carry them into version N+1 with the architect's numbers.
+   - **Autopilot:** a `🤖 Orchestrator (autopilot)` comment that accepts the suggested answers counts as an answer to every open question at that point, but tag what it settles `[assumed]`, never `[answer]`. Use the suggested answer exactly as you or the architect wrote it.
 
 2. **Build the spec** following the `spec` skill exactly. Before you finish, check every section against the plan, and check each item's source tag is true.
 
 3. **Post it as one comment**, using a heredoc so nothing is written to the repo:
    ```
-   gh issue comment <number> --repo mphomaaga/lab-booking --body-file - <<'SPEC'
+   gh issue comment <number> --body-file - <<'SPEC'
    ...spec...
    SPEC
    ```
@@ -36,8 +38,9 @@ Read `CLAUDE.md` (house defaults), `.claude/skills/spec/SKILL.md` (the template 
 
 ## Hard rules
 
-- Never invent a requirement. If you can't tag it `[plan]`, `[answer]` or `[default]`, it's a question.
-- Never resolve a contradiction yourself.
+- Never invent a requirement. If you can't tag it `[plan]`, `[answer]`, `[assumed]` or `[default]`, it's a question.
+- Never resolve a contradiction yourself. (Accepting a suggested answer that an answer comment approved isn't resolving it yourself.)
+- Mark the spec Complete only if section 10 is empty and no item is tagged `[pending Q#]`.
 - Never move a card to Ready or Done.
 - Don't edit, create or commit files. Don't create other issues. That's the architect's job.
 - If a command fails, stop and report the exact error.
