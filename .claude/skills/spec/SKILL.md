@@ -13,6 +13,7 @@ Tag every item in sections 3–10 with where it came from, or with the open ques
 
 - `[plan]`: stated in the plan
 - `[answer]`: stated by a human in a reply on the issue
+- `[assumed]`: a suggested answer accepted automatically in an autopilot run (a `🤖 Orchestrator (autopilot)` comment accepted it, and no human has read it yet). It counts as answered, but a human should review every `[assumed]` item after the run
 - `[default]`: taken from the house defaults in `CLAUDE.md`
 - `[pending Q#]`: depends on an open question that hasn't been answered yet, for example `[pending Q1]`. `Q#` must be a question listed in Open questions. Replace the tag with `[answer]` once a human answers
 
@@ -68,4 +69,5 @@ Nothing else is allowed. If you can't tag an item, it doesn't go in the spec. It
 - **Contradictions are always blocking.** Quote both versions and ask which is right. Never pick one.
 - **Vague words aren't requirements.** "Soon", "easy", "fast" and "not fancy" either become a measurable rule (via a question) or are left out.
 - **A feature needing something the house doesn't have** (email, SMS, payments): blocking question, and suggest moving it to Out of scope.
-- **Status is Complete only when there are no open questions at all.** Non-blocking questions still need a human reply, even just 'accept the suggestions', before the spec is Complete.
+- **Status is Complete only when there are no open questions at all.** Non-blocking questions still need a human reply, even just 'accept the suggestions', before the spec is Complete. In an autopilot run, the orchestrator's acceptance counts as that reply. A Complete spec has an empty section 10, `Complete, 0 blocking questions, 0 non-blocking` as its status line, and no `[pending Q#]` tag anywhere.
+- **Questions the architect asked** on the issue (a `🤖 Architect agent` comment with a questions table) are open questions too. Carry them into the next version with their numbers, and fold their answers in like any other.

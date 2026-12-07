@@ -23,6 +23,8 @@ bash .claude/skills/board-ops/board.sh child 6 12                # #12 becomes a
 bash .claude/skills/board-ops/board.sh limits                    # how much GitHub API budget is left
 ```
 
+The script works out the repo from the checkout's git remote. Several repos share board 2, and `list` shows only this repo's cards.
+
 Names are case-sensitive. If you use a wrong one, the script prints the valid options. `block` and `child` are for the architect only.
 
 ## Columns, in order
@@ -37,8 +39,9 @@ Inbox → Needs info → Planned → Ready → In progress → In review → Don
 | architect | Planned |
 | db, backend, frontend, infra | In progress, In review |
 | qa, reviewer | none (comment on the PR instead) |
+| orchestrator (autopilot runs only, through `ship.py approve`) | Ready |
 
-- **Ready** means a human approved the card. Only a human moves cards there. The script refuses.
+- **Ready** means a human approved the card. Only a human moves cards there. The script refuses. The one exception is an autopilot run (see `CLAUDE.md`), where `ship.py approve` does it for the human who started the run.
 - **Done** happens automatically when the issue closes or its PR merges. Never move a card to Done yourself.
 - Only start work on a card that is in **Ready** and whose blockers are all `closed` (check with `blockers`).
 - When you start a card, move it to **In progress**. When your PR is open, move it to **In review**.

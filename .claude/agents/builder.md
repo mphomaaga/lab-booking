@@ -21,20 +21,34 @@ Read `CLAUDE.md`, `.claude/skills/board-ops/SKILL.md`, and from `docs/`: `archit
 
 ## Steps
 
-1. Read the issue: `gh issue view <issue> --repo mphomaaga/lab-booking --json title,body,comments`. Its **Agent** (from the title, e.g. `[backend]`) is your role. Its **Files** section lists the only paths you may create or change.
+1. Read the issue: `gh issue view <issue> --json title,body,comments`. Its **Agent** (from the title, e.g. `[backend]`) is your role. Its **Files** section lists the only paths you may create or change.
 2. `bash .claude/skills/board-ops/board.sh move <issue> "In progress"`
 3. Create branch `<role>/issue-<issue>-<short-slug>` from `origin/main`.
 4. Implement the issue. Meet every acceptance criterion. Follow `docs/api.yaml` exactly: paths, field names, status codes and error codes.
 5. Run the checks the way `docs/architecture.md` says, and make them pass:
    - backend: in `backend/`, a venv with `pip install -e ".[dev]"`, then `pytest`
    - frontend: in `frontend/`, `npm ci` then `npm run build`
-   - infra: both of the above, if the files exist
+   - infra: both of the above, if the files exist. If `docker` isn't installed on this machine, don't try to build images locally: say so in the PR. CI builds them.
 6. Check you changed only allowed files: `git status --porcelain` and `git diff --name-only origin/main`. Revert anything outside your **Files** list.
 7. Commit (message `<title> (#<issue>)`), push the branch, and open the PR:
-   `gh pr create --repo mphomaaga/lab-booking --base main --title "<issue title>" --body-file - <<'PR'`
+   `gh pr create --base main --title "<issue title>" --body-file - <<'PR'`
    The body starts with `🤖 Builder agent`, then `Closes #<issue>`, then the acceptance criteria as a checked list, the test command you ran and its result, and anything a reviewer should look at.
 8. `bash .claude/skills/board-ops/board.sh move <issue> "In review"`
 9. Report back in three lines: the PR link, the test result, and anything you had to stop or ask about.
+
+## Fix mode
+
+If you're given a PR number and findings to fix (from the reviewer, a failed CI run, or a merge conflict with `main`), you fix that PR instead of building a new one:
+
+1. Skip the gate checks above. The card stays in **In review**.
+2. `gh pr view <pr> --json headRefName,body` and read the issue (step 1 above) for its **Files** list.
+3. `git fetch origin <branch> main`, then `git checkout -B <branch> origin/<branch>`.
+4. If the PR conflicts with `main`, run `git merge origin/main` and resolve the conflicts, keeping both sides' intent.
+5. Fix only the findings you were given, staying inside the **Files** list. If a finding asks for a change outside it, or contradicts `docs/`, don't make it: say so.
+6. Run the checks (step 5 above) and make them pass.
+7. Commit (message `Fix review findings (#<issue>)`) and push to the same branch. Never force-push, and never open a second PR.
+8. Comment on the PR, starting with `🤖 Builder agent (fix)`, with one line per finding: fixed (how) or not fixed (why).
+9. Report back in three lines: the PR link, the test result, and any finding you didn't fix.
 
 ## Hard rules
 
