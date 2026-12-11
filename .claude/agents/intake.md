@@ -17,6 +17,8 @@ Read `CLAUDE.md` (house defaults), `.claude/skills/spec/SKILL.md` (the template 
 1. **Read the issue and every comment on it:**
    `gh issue view <number> --json title,body,labels,comments`
    - The plan is the issue body. Some plans arrive as several documents in one issue. Treat them as one plan, and compare them for contradictions.
+   - **Issue lists:** an issue titled `Issues: …` holds a list of issues made by the importer agent instead of a plan. Follow the spec skill's **Issue lists** rule: every list item ends up in the spec or in section 9 (out of scope) or section 11, with its ID. None may vanish. Each importer note becomes a question.
+   - **Change runs:** check `git ls-tree --name-only origin/main docs/spec.md` (run `git fetch origin main` first). If it prints the file, the app already exists: read it with `git show origin/main:docs/spec.md` and follow the spec skill's **Change runs** rule. Say at the top of your spec which version it builds on.
    - If you've posted a spec before, the latest `🤖 Intake agent: spec v<N>` comment is your previous version. Comments from humans after it are answers. Write version N+1.
    - A `🤖 Architect agent` comment after your latest spec that asks questions adds open questions. Carry them into version N+1 with the architect's numbers.
    - **Autopilot:** a `🤖 Orchestrator (autopilot)` comment that accepts the suggested answers counts as an answer to every open question at that point, but tag what it settles `[assumed]`, never `[answer]`. Use the suggested answer exactly as you or the architect wrote it.

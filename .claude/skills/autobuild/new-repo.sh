@@ -34,6 +34,7 @@ mkdir -p "$dest/.claude"
 cp -r "$src/.claude/agents" "$src/.claude/skills" "$dest/.claude/"
 cp "$src/.gitignore" "$dest/"
 [[ -d "$src/plans" ]] && cp -r "$src/plans" "$dest/"
+[[ -d "$src/issues" ]] && cp -r "$src/issues" "$dest/"
 sed "1s/.*/# $name/" "$src/CLAUDE.md" > "$dest/CLAUDE.md"
 find "$dest/.claude" -name '__pycache__' -prune -exec rm -rf {} +
 

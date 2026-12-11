@@ -4,7 +4,7 @@ This repo is built by a multi-agent pipeline: a project plan goes in, a team of 
 
 ## Pipeline
 
-1. **Intake:** a plan arrives as an issue labelled `plan`. The intake agent turns it into a spec (see the `spec` skill) and asks about anything missing.
+1. **Intake:** a plan arrives as an issue labelled `plan`. The intake agent turns it into a spec (see the `spec` skill) and asks about anything missing. A list of issues (a PDF or text file in `issues/`, such as a Jira export) works too: the importer agent first turns it into a checked list, and every issue on it is kept.
 2. **Architect:** turns an approved spec into an API contract and issues on the board.
 3. **Build:** db, backend, frontend and infra agents work Ready cards.
 4. **Verify:** reviewer, CI and QA check every PR.
