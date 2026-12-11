@@ -26,6 +26,22 @@ Before creating anything, check what a previous run already did:
 
 If work exists, **continue it, don't redo it.** Check out the existing branch, keep issues that already exist (fix their board fields with `card` if needed), and create only the missing ones. Never create a second issue for the same piece of work.
 
+## Issue-list runs and change runs
+
+Two kinds of run change how you work. Check both before Part 1.
+
+**Issue-list run:** the plan issue is titled `Issues: …`, and its spec items carry the list's IDs, like `US-4 (CAF-104)`. The people who wrote the list expect to see their issues built, so keep them:
+- Each list item the spec keeps becomes **exactly one build issue**, titled `[<agent>] <ID>: <the list's title>`, with `**Source:** <ID> in the issue list` under the Goal line.
+- Split an item only when it needs more than one agent's paths. Then make one issue per area, titled `[<agent>] <ID> (part 1 of 2): …`, with a dependency between them where needed.
+- Never merge two list items into one build issue, even to fit a cap, and never drop one. Items the spec put out of scope, or marked as duplicates or fixes with no change, get no build issue: name each one in your finish comment with the reason.
+- You may add issues the list doesn't have (the scaffold of a new app, the mock-to-real switch, a shared migration). Title those without an ID.
+
+**Change run:** `docs/spec.md` already exists on `main`, so the app exists and you change it rather than design it from nothing:
+- Part 1 updates the four docs instead of writing them fresh: `docs/spec.md` becomes the new approved spec, and you change `docs/api.yaml`, `docs/data-model.md` and `docs/architecture.md` only where the spec changed. A data-model change needs its own migration, in a db issue.
+- If nothing in `docs/` changes (for example a list of bug fixes only), make no design PR, and say so in your finish comment.
+- Build issues use the existing layout and files: read the code they touch before you write the **Files** list. No scaffold issue. A frontend change to an endpoint that changes is blocked by its backend issue, unless the app still uses its mock API.
+- **Bug issues** include steps to reproduce, the expected and actual result, and an acceptance criterion that a new test fails before the fix and passes after it.
+
 ## Part 1: the design PR
 
 Create branch `architect/issue-<plan issue>-design` from `main` and add only these four files:
@@ -53,7 +69,7 @@ Design the issue list in full before you create any. Rules:
 
 - **One agent per issue**, and it only touches paths that agent owns.
 - **Size S or M only.** Split anything bigger. S = one small change in one area; M = a few files in one area.
-- **Issue cap (autopilot runs).** If you were given a cap, create at most that many build issues. Fit it by grouping closely related work in one area (for example one backend issue per resource, tests included, or one frontend issue per screen), and use size L where you have to. Never drop a Must story or a section 5 rule to fit the cap. If the spec can't fit, comment on the plan issue saying why and stop.
+- **Issue cap (autopilot runs).** If you were given a cap, create at most that many build issues. In an issue-list run the cap never applies to list items, only to the issues you add. Fit it by grouping closely related work in one area (for example one backend issue per resource, tests included, or one frontend issue per screen), and use size L where you have to. Never drop a Must story or a section 5 rule to fit the cap. If the spec can't fit, comment on the plan issue saying why and stop.
 - **Contract first, so work can run in parallel.** The order is: infra scaffold (repo skeleton, CI, Docker; CI must also build the Docker images, because the machines agents run on may have no Docker) → db (models, migrations, seed) → backend endpoints, grouped by resource. **Frontend issues build against `docs/api.yaml` with a mock API**, so they're blocked only by the scaffold, not by the backend. Add one frontend issue at the end, blocked by the backend issues, to switch from the mock to the real API.
 - **Leave QA out.** End-to-end tests come in a later step.
 - **Two issues that can run at the same time must never touch the same file.** If they would, merge them or add a dependency.

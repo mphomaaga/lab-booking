@@ -73,8 +73,10 @@ cached() {  # cached <file> <gh args...>: prints a cached gh result, refreshing 
   local f="$CACHE_DIR/$1"; shift
   mkdir -p "$CACHE_DIR"
   if [[ ! -s "$f" || -n "$(find "$f" -mmin +"$CACHE_MINUTES" 2>/dev/null)" ]]; then
-    if ! ghx "$@" > "$f.tmp"; then rm -f "$f.tmp"; exit 1; fi
-    mv "$f.tmp" "$f"
+    # A temp file of its own, so agents running in parallel don't clash.
+    local tmp; tmp="$(mktemp "$f.XXXXXX")"
+    if ! ghx "$@" > "$tmp"; then rm -f "$tmp"; exit 1; fi
+    mv -f "$tmp" "$f"
   fi
   cat "$f"
 }

@@ -8,6 +8,7 @@ which leaves the GraphQL budget for board.sh.
 
   python3 .claude/skills/autobuild/ship.py preflight
   python3 .claude/skills/autobuild/ship.py plan-issue <plan file>
+  python3 .claude/skills/autobuild/ship.py plan-issue <issue-list file> [--body <importer's list>]
   python3 .claude/skills/autobuild/ship.py spec-status <plan issue>
   python3 .claude/skills/autobuild/ship.py answer <plan issue>
   python3 .claude/skills/autobuild/ship.py approve <issue> [<issue> ...]
@@ -211,6 +212,10 @@ def cmd_preflight():
     else:
         line("FAIL", "node isn't on PATH")
     line("OK" if shutil.which("npm") else "FAIL", "npm on PATH")
+    default = api(f"repos/{R}")["default_branch"]
+    existing = api(f"repos/{R}/contents/docs/spec.md?ref={default}", check=False) is not None
+    line("INFO", "APP: existing (docs/spec.md is on main), so this is a change run" if existing
+         else "APP: new (no docs/spec.md on main)")
     line("OK" if shutil.which("docker") else "INFO",
          "docker on PATH" if shutil.which("docker") else "no docker here: images get built in CI only")
     if ok:  # only write to GitHub in a repo where autopilot is allowed
@@ -227,22 +232,39 @@ def cmd_preflight():
         sys.exit(1)
 
 
-def cmd_plan_issue(plan_file):
+def is_issue_list(path):
+    """An issue-list run: the file is in issues/, or is a PDF."""
+    return path.parent.name == "issues" or path.suffix.lower() == ".pdf"
+
+
+def cmd_plan_issue(plan_file, body_file=None):
+    """Prints the plan issue's number, reusing an open one with the same title.
+    For an issue list (a file in issues/ or a PDF) with no plan issue yet, it needs
+    the importer's list: without --body it prints NEEDS_IMPORT and exits 3."""
     path = Path(plan_file)
     if not path.is_absolute():
         path = root() / path
     if not path.is_file():
         die(f"no plan file at {path}")
-    title = f"Plan: {path.stem}"
+    issues_mode = is_issue_list(path)
+    title = f"Issues: {path.stem}" if issues_mode else f"Plan: {path.stem}"
     for i in api_list(f"repos/{R}/issues?labels=plan&state=open"):
         if i["title"] == title and "pull_request" not in i:
             print(i["number"])
             return
-    issue = api(f"repos/{R}/issues", "POST",
-                {"title": title, "body": path.read_text(), "labels": ["plan"]})
+    if issues_mode:
+        if not body_file:
+            print("NEEDS_IMPORT: run the importer agent on this file, then plan-issue again with --body <its list>")
+            sys.exit(3)
+        body = Path(body_file).read_text()
+        if not body.lstrip().startswith("# Issue list:"):
+            die(f"{body_file} isn't an importer list (it must start with '# Issue list:')")
+    else:
+        body = path.read_text()
+    issue = api(f"repos/{R}/issues", "POST", {"title": title, "body": body, "labels": ["plan"]})
     n = issue["number"]
     run(["bash", str(root() / ".claude/skills/board-ops/board.sh"), "card", str(n), "Inbox"])
-    log(f"plan issue #{n} created from {plan_file}")
+    log(f"plan issue #{n} ({title}) created from {plan_file}")
     print(n)
 
 
@@ -590,8 +612,9 @@ def cmd_report(plan):
     done = sum(r["state"] == "DONE" for r in rows)
     print(f"- Build issues: {done} of {len(rows)} done; "
           f"{sum(r['state'] == 'STUCK' for r in rows)} stuck\n")
-    print("| Issue | State | PR | Opened → merged | Fix rounds | Reviews asking for changes |")
-    print("|---|---|---|---|---|---|")
+    print("| Issue | From list | State | PR | Opened → merged | Fix rounds | Reviews asking for changes |")
+    print("|---|---|---|---|---|---|---|")
+    bodies = {i["number"]: i.get("body") or "" for i in issues}
     for r in rows:
         prs = by_issue.get(r["n"], [])
         p = next((x for x in prs if x.get("merged_at")), prs[0] if prs else None)
@@ -602,7 +625,9 @@ def cmd_report(plan):
             fixes = fix_rounds(pcs)
             changes = sum(1 for c in pcs if c["body"].lstrip().startswith("🤖 Reviewer agent")
                           and re.search(r"Verdict:?\**:?\s*`?Changes needed", c["body"], re.I))
-        print(f"| #{r['n']} {r['title']} | {r['state']} | {('#' + str(p['number'])) if p else '-'} "
+        m = re.search(r"\*\*Source:\*\*\s*([^\n]+?)(?: in the issue list)?\s*$", bodies.get(r["n"], ""), re.M)
+        src = m.group(1).strip() if m else "-"
+        print(f"| #{r['n']} {r['title']} | {src} | {r['state']} | {('#' + str(p['number'])) if p else '-'} "
               f"| {took} | {fixes} | {changes} |")
     print("\n### Run log\n")
     for l in lines:
@@ -625,7 +650,9 @@ def main():
     if cmd == "preflight":
         cmd_preflight()
     elif cmd == "plan-issue":
-        need(1); cmd_plan_issue(args[0])
+        need(1)
+        body = args[args.index("--body") + 1] if "--body" in args and args.index("--body") + 1 < len(args) else None
+        cmd_plan_issue(args[0], body)
     elif cmd == "spec-status":
         need(1); cmd_spec_status(int(args[0]))
     elif cmd == "answer":

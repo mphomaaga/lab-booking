@@ -20,3 +20,5 @@ dist/
 # Real accounts CSV holds passwords: never commit (spec section 6)
 backend/seed_data/*.csv
 !backend/seed_data/accounts.sample.csv
+# Issue lists the importer agent writes during an autopilot run
+.claude/import-*.md
